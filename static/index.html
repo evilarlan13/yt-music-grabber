@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>YT Music Grabber — музыка с YouTube</title>
+  <meta name="description" content="Локальное приложение: скачивайте музыку с YouTube в MP3, M4A, FLAC или WAV">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%238b5cf6'/%3E%3Cstop offset='.55' stop-color='%23ec4899'/%3E%3Cstop offset='1' stop-color='%23ff7a45'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='16' fill='url(%23g)'/%3E%3Cpath d='M27 45V21l19-4v22' fill='none' stroke='%23fff' stroke-width='5' stroke-linecap='round' stroke-linejoin='round'/%3E%3Ccircle cx='21' cy='45' r='6' fill='%23fff'/%3E%3Ccircle cx='40' cy='39' r='6' fill='%23fff'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <div class="bg" aria-hidden="true">
+    <span class="orb orb-1"></span>
+    <span class="orb orb-2"></span>
+    <span class="orb orb-3"></span>
+    <span class="grid"></span>
+  </div>
+
+  <header class="topbar">
+    <a class="brand" href="/" aria-label="YT Music Grabber">
+      <span class="brand-logo">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M9 17.5V6.2l10-2v11.3"/>
+          <circle cx="6.5" cy="17.5" r="2.5"/>
+          <circle cx="16.5" cy="15.5" r="2.5"/>
+        </svg>
+      </span>
+      <span class="brand-text">
+        <span class="brand-name">YT Music Grabber</span>
+        <span class="brand-sub">музыка с YouTube в один клик</span>
+      </span>
+    </a>
+    <div class="top-actions">
+      <div class="dir-chip" id="dirChip" title="Папка для сохранения">
+        <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>
+        </svg>
+        <span id="dirPath">…</span>
+      </div>
+      <button class="btn btn-ghost btn-sm" id="openFolderBtn" type="button">Открыть папку</button>
+    </div>
+  </header>
+
+  <main>
+    <section class="card search-card" aria-label="Поиск">
+      <form id="searchForm" class="search-row" autocomplete="off">
+        <div class="search-field">
+          <svg class="search-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+            <circle cx="11" cy="11" r="7"/>
+            <path d="m20 20-3.6-3.6"/>
+          </svg>
+          <input id="queryInput" type="text" placeholder="Вставьте ссылку на YouTube или введите название песни…" spellcheck="false" aria-label="Ссылка на YouTube или название песни">
+          <button class="clear-btn" id="clearBtn" type="button" hidden aria-label="Очистить">×</button>
+        </div>
+        <button class="btn btn-primary search-btn" id="searchBtn" type="submit">
+          <span class="btn-label">Найти</span>
+          <span class="spinner" hidden></span>
+        </button>
+      </form>
+
+      <div class="options">
+        <div class="opt-group">
+          <span class="opt-label">Формат</span>
+          <div class="seg" id="formatSeg" role="group" aria-label="Формат файла">
+            <button type="button" data-format="mp3" class="active">MP3</button>
+            <button type="button" data-format="m4a">M4A</button>
+            <button type="button" data-format="flac">FLAC</button>
+            <button type="button" data-format="wav">WAV</button>
+          </div>
+        </div>
+        <div class="opt-group" id="qualityGroup">
+          <span class="opt-label">Качество</span>
+          <div class="seg" id="qualitySeg" role="group" aria-label="Качество MP3">
+            <button type="button" data-quality="320">320</button>
+            <button type="button" data-quality="192" class="active">192</button>
+            <button type="button" data-quality="128">128</button>
+          </div>
+          <span class="opt-unit">kbps</span>
+        </div>
+        <span class="opt-hint" id="optHint">MP3 192 kbps · обложка и теги внутри</span>
+      </div>
+    </section>
+
+    <section id="results" class="results" hidden aria-live="polite"></section>
+
+    <section id="queueSection" class="section" hidden>
+      <div class="section-head">
+        <h2>Загрузки <span class="count" id="queueCount"></span></h2>
+        <button class="link-btn" id="clearQueueBtn" type="button">Очистить завершённые</button>
+      </div>
+      <div id="queueList" class="queue-list"></div>
+    </section>
+
+    <section class="section" id="librarySection">
+      <div class="section-head">
+        <h2>Моя музыка <span class="count" id="libCount">0</span></h2>
+        <div class="head-actions">
+          <input id="libFilter" class="lib-filter" type="search" placeholder="Поиск по названию…" aria-label="Поиск в моей музыке">
+          <button class="btn btn-ghost btn-sm" id="refreshLibBtn" type="button">Обновить</button>
+        </div>
+      </div>
+      <div id="libraryList" class="lib-list"></div>
+      <div id="libraryEmpty" class="empty" hidden>
+        <div class="empty-ico">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M9 17.5V6.2l10-2v11.3"/>
+            <circle cx="6.5" cy="17.5" r="2.5"/>
+            <circle cx="16.5" cy="15.5" r="2.5"/>
+          </svg>
+        </div>
+        <div class="empty-title">Пока пусто</div>
+        <div class="empty-text">Найдите трек выше и нажмите «Скачать» — он появится здесь, и его можно будет послушать прямо в браузере.</div>
+      </div>
+    </section>
+  </main>
+
+  <div id="toasts" class="toasts" aria-live="polite"></div>
+  <script src="/static/app.js"></script>
+</body>
+</html>

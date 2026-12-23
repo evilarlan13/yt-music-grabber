@@ -1,0 +1,9 @@
+services:
+  yt-music-grabber:
+    build: .
+    container_name: yt-music-grabber
+    ports:
+      - "8765:8765"
+    volumes:
+      - ./music:/music
+    restart: unless-stopped
